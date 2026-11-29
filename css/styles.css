@@ -1318,10 +1318,24 @@ html,body,button,a,input,select,textarea,summary,.reader-lyrics{touch-action:pan
   .reader-columns .reader-gloria {padding-left:8px;}
 }
 
-#mass-open-readings {
-  flex: none;
-  border: 1px solid #ad7d25;
+#reader-mass-tools {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-inline: 4px;
+}
+#reader-mass-tools .btn {
+  min-height: 44px;
+  padding-inline: 6px;
   border-radius: 12px;
+  white-space: nowrap;
+}
+@media(max-width:389px) {
+  .reader-bar {flex-wrap:wrap;row-gap:6px;}
+  #reader-mass-tools {order:1;flex-basis:100%;}
+}
+#mass-open-readings {
+  border: 1px solid #ad7d25;
   background: #f3c75e;
   color: #171c4d;
 }

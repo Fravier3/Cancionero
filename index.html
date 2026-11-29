@@ -165,7 +165,10 @@
   <div id="reader" class="reader" hidden role="dialog" aria-modal="true" aria-label="Letra">
     <header class="reader-bar">
       <button id="rd-back" class="icon-btn dark" type="button" aria-label="Volver a la lista" data-icon="arrow-left"></button>
-      <button id="mass-open-readings" class="btn small" type="button" aria-haspopup="dialog" aria-controls="mass-readings" hidden>Ver lecturas</button>
+      <div id="reader-mass-tools" hidden>
+        <button id="mass-open-readings" class="btn small" type="button" aria-haspopup="dialog" aria-controls="mass-readings">Ver lecturas</button>
+        <button id="mass-open-prayer" class="btn secondary small" type="button" aria-haspopup="dialog" aria-controls="mass-readings">Alma de Cristo</button>
+      </div>
       <div class="reader-actions">
         <button id="rd-smaller" class="size-btn" type="button" aria-label="Letra más pequeña">A<small>−</small></button>
         <button id="rd-bigger" class="size-btn" type="button" aria-label="Letra más grande">A<small>+</small></button>
@@ -209,14 +212,14 @@
     </header>
     <div class="mass-readings-toolbar">
       <div class="reader-actions">
-        <button id="mass-readings-smaller" class="size-btn" type="button" aria-label="Letra de la lectura más pequeña">A<small>−</small></button>
-        <button id="mass-readings-bigger" class="size-btn" type="button" aria-label="Letra de la lectura más grande">A<small>+</small></button>
+        <button id="mass-readings-smaller" class="size-btn" type="button" aria-label="Letra más pequeña">A<small>−</small></button>
+        <button id="mass-readings-bigger" class="size-btn" type="button" aria-label="Letra más grande">A<small>+</small></button>
       </div>
     </div>
     <p id="mass-readings-status" class="mass-readings-status" role="status" hidden></p>
     <p id="mass-readings-fallback" class="mass-readings-status" hidden><a target="_blank" rel="noopener noreferrer">Consultar lecturas de esta celebración</a></p>
     <div id="mass-readings-choice" class="mass-reading-choices" role="group" aria-label="Elige una lectura"></div>
-    <article id="mass-reading-scroll" class="mass-reading-scroll" tabindex="0" aria-label="Texto de la lectura">
+    <article id="mass-reading-scroll" class="mass-reading-scroll" tabindex="0" aria-labelledby="mass-readings-title">
       <h3 id="mass-reading-title"></h3>
       <p id="mass-reading-reference" class="reader-cat"></p>
       <div id="mass-reading-text" class="reader-lyrics"></div>

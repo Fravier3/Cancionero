@@ -3,9 +3,24 @@ import {sundayLabel} from './dates.js';
 import {cachedReadings,fetchReadings,saveReadings} from './gospel.js';
 import {lectionaryFor} from './lectionary.js';
 
+const ALMA_DE_CRISTO=`Alma de Cristo, santifícame.
+Cuerpo de Cristo, sálvame.
+Sangre de Cristo, embriágame.
+Agua del costado de Cristo, lávame.
+Pasión de Cristo, confórtame.
+¡Oh, buen Jesús!, óyeme.
+Dentro de tus llagas, escóndeme.
+No permitas que me aparte de Ti.
+Del maligno enemigo, defiéndeme.
+En la hora de mi muerte, llámame.
+Y mándame ir a Ti.
+Para que con tus santos te alabe.
+Por los siglos de los siglos. Amén.`;
+
 export function initMassReadings({getDate,getFontSize,fontSteps}){
   const dialog=$('#mass-readings');
-  const opener=$('#mass-open-readings');
+  const heading=$('#mass-readings-title');
+  const dateLabel=$('#mass-readings-date');
   const choice=$('#mass-readings-choice');
   const status=$('#mass-readings-status');
   const scroll=$('#mass-reading-scroll');
@@ -19,6 +34,7 @@ export function initMassReadings({getDate,getFontSize,fontSteps}){
   const retry=$('#mass-readings-retry');
   const celebration=$('#mass-readings-celebration');
   const fallback=$('#mass-readings-fallback');
+  const footer=dialog.querySelector('.mass-readings-footer');
   let date,lectionary,readings=[],request=0,font=0,closing=false,selectedLabel='';
 
   function display({resetScroll=true}={}){
@@ -87,19 +103,34 @@ export function initMassReadings({getDate,getFontSize,fontSteps}){
     bigger.disabled=font===fontSteps.length-1;
   }
 
+  function showDialog({prayer=false}={}){
+    closing=false;
+    heading.textContent=prayer?'Oración Alma de Cristo':'Lecturas de la misa';
+    dateLabel.hidden=celebration.hidden=choice.hidden=title.hidden=reference.hidden=footer.hidden=prayer;
+    setFont(fontSteps.indexOf(getFontSize()));
+    dialog.showModal();
+    history.pushState({...history.state,massReadings:true},'');
+  }
+
   function open(target){
     if(!target||dialog.open)return;
     lectionary=lectionaryFor(target);
     if(!lectionary)return;
     date=target;
-    closing=false;
-    $('#mass-readings-date').textContent=sundayLabel(date);
+    dateLabel.textContent=sundayLabel(date);
     celebration.textContent=lectionary.title||'';
     fallback.querySelector('a').href=lectionary.url;
-    setFont(fontSteps.indexOf(getFontSize()));
-    dialog.showModal();
-    history.pushState({...history.state,massReadings:true},'');
+    showDialog();
     load();
+  }
+
+  function openPrayer(){
+    if(dialog.open)return;
+    setStatus();
+    fallback.hidden=true;
+    text.textContent=ALMA_DE_CRISTO;
+    showDialog({prayer:true});
+    scroll.scrollTop=0;
   }
 
   function close(){
@@ -125,7 +156,8 @@ export function initMassReadings({getDate,getFontSize,fontSteps}){
     display();
   }
 
-  opener.onclick=()=>open(getDate());
+  $('#mass-open-readings').onclick=()=>open(getDate());
+  $('#mass-open-prayer').onclick=openPrayer;
   $('#mass-readings-close').onclick=dismiss;
   dialog.addEventListener('cancel',event=>{event.preventDefault();dismiss();});
   prev.onclick=()=>step(-1);

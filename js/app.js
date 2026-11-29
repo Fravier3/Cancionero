@@ -726,7 +726,7 @@ async function saveMassKey() {
 
 function displaySong(song, fromMass = false, refresh = false, gloria = null) {
   if(el.reader.hidden&&state.view==='library'){readerLibraryPosition=captureLibraryPosition();libraryPosition=readerLibraryPosition;}
-  $('#mass-open-readings').hidden = !fromMass;
+  $('#reader-mass-tools').hidden = !fromMass;
   state.readerId = song.id ?? null;
   const editable = !fromMass && access.isEditor() && Boolean(song.id) && !song.shared;
   $('#rd-edit').hidden = !editable; $('#rd-delete').hidden = !editable;
