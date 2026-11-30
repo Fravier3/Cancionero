@@ -12,10 +12,17 @@ const KEY='cancionero.sunday-readings.v2';
 const specialResponseKey=date=>`cancionero.special-psalm-response.${date==='2026-11-26'?'v3':'v1'}.${date}`;
 const LEGACY_WARNING='Respuesta de la asamblea no disponible en la fuente. Pulsa Actualizar lecturas para reintentar.';
 const MAX_AGE=6*3600000;
+// Verified refrains for the current Advent season, used when the live sources omit them.
+const adventRefrains={
+  '2026-11-29':'Señor, muéstranos tu favor y sálvanos.',
+  '2026-12-06':'Muéstranos, Señor, tu misericordia y danos al Salvador.',
+  '2026-12-13':'Mi espíritu se alegra en Dios, mi salvador.',
+  '2026-12-20':'Proclamaré sin cesar la misericordia del Señor.',
+};
 const getPsalm=result=>result?.readings.find(r=>r.label==='Salmo responsorial');
 const FIELDS=[['reading_text1','Primera lectura'],['reading_text2','Salmo responsorial'],['reading_text3','Segunda lectura'],['reading_gospel','Evangelio']];
 function plain(text){
-  const doc=new DOMParser().parseFromString(String(text??'').replace(/<br\s*\/?\s*>/gi,'\n'),'text/html');
+  const doc=new DOMParser().parseFromString(String(text??'').replace(/<br\b[^>]*>/gi,'\n').replace(/<\/p\s*>/gi,'\n\n'),'text/html');
   return doc.body.textContent.replace(/\r\n?/g,'\n').trim();
 }
 export function parseReadings(xml,date){
@@ -42,6 +49,7 @@ export function cachedReadings(date){
     for(const field of ['text','originalText']){
       if(psalm?.[field]?.startsWith(LEGACY_WARNING))psalm[field]=psalm[field].slice(LEGACY_WARNING.length).trim();
     }
+    applyBundledRefrain(value);
     return value;
   }catch{return null;}
 }
@@ -72,12 +80,23 @@ function applySourcePsalm(result,source,previous){
   if(psalmResponse(text)){
     psalm.text=psalm.originalText=text;
     psalm.title=plain(source.reference)||psalm.title;
-    result.psalmSource=source.url;
+    result.psalmSource=source.psalmUrl||source.url;
+    delete result.usedBundledRefrain;
   }else if(previous?.psalmSource&&psalmResponse(savedPsalm?.originalText||savedPsalm?.text)){
     psalm.text=psalm.originalText=savedPsalm.originalText||savedPsalm.text;
     psalm.title=savedPsalm.title;
     result.psalmSource=previous.psalmSource;
+    result.usedBundledRefrain=previous.usedBundledRefrain;
   }
+}
+function applyBundledRefrain(result){
+  const refrain=adventRefrains[result.date];
+  const psalm=getPsalm(result);
+  if(!refrain||!psalm||psalmResponse(psalm.originalText??psalm.text))return;
+  psalm.originalText=replaceResponse(psalm.originalText??psalm.text,refrain);
+  result.psalmSource=lectionaryFor(result.date).url;
+  result.usedBundledRefrain=true;
+  applyOverride(result,result.psalmOverride??null);
 }
 function fetchOverride(date){
   return withDeadline(7000,async signal=>{
@@ -114,7 +133,7 @@ export async function fetchReadings(date,{force=false,previous=cachedReadings(da
   const complete=previous&&psalmResponse(getPsalm(previous)?.originalText||getPsalm(previous)?.text);
   const differentCalendar=lectionaryFor(date)?.differentCalendar;
   let result;
-  if(complete&&!previous.usedOfflineCopy&&!force&&Date.now()-previous.savedAt<MAX_AGE){
+  if(complete&&!previous.usedOfflineCopy&&!previous.usedBundledRefrain&&!force&&Date.now()-previous.savedAt<MAX_AGE){
     result=structuredClone(previous);
   }else{
     const [primary,secondary]=await Promise.allSettled([
@@ -127,6 +146,7 @@ export async function fetchReadings(date,{force=false,previous=cachedReadings(da
     const offline=!result;
     result??=structuredClone(previous);
     applySourcePsalm(result,source,previous);
+    applyBundledRefrain(result);
     result.usedOfflineCopy=offline;
     if(previous?.psalmOverride)applyOverride(result,previous.psalmOverride);
   }
@@ -173,12 +193,15 @@ export function initGospel({openReading,closeOtherReaders,canEdit=()=>false}){
     const source=special||lectionary.differentCalendar
       ?`<a href="${esc(lectionary.url)}" target="_blank" rel="noopener noreferrer">Texto litúrgico de la celebración</a>`
       :data?.readingsSource?'<a href="https://bible.usccb.org/es" target="_blank" rel="noopener noreferrer">USCCB · Lecturas en español</a>':'<a href="https://www.evangeliodeldia.org/" target="_blank" rel="noopener noreferrer">Evangelizo · Evangelio del día</a>';
+    const psalmSource=data?.date===date&&data.psalmSource;
+    const psalmLink=psalmSource&&/^https:\/\/(bible\.usccb\.org|catholicindex\.org)\//.test(psalmSource)
+      ?`<p>Salmo: <a href="${esc(psalmSource)}" target="_blank" rel="noopener noreferrer">${psalmSource.startsWith('https://bible.usccb.org/')?'USCCB':'Catholic Index'}</a></p>`:'';
     root.innerHTML=`<div class="section-heading"><span class="eyebrow">LITURGIA DE LA PALABRA</span><h2>${special?'Evangelio y lecturas':'Evangelio del domingo'}</h2><p class="sunday-label">${esc(sundayLabel(date))}</p>${celebration?`<p>${esc(celebration)}</p>`:''}</div>
     <p class="readings-status" role="status" ${message?'':'hidden'}>${esc(message)}</p>
     ${canEdit()&&data?.date===date&&getPsalm(data)?'<button type="button" class="btn secondary" data-psalm-edit>Editar respuesta del salmo (R.)</button>':''}
     <div class="reading-cards">${data?.date===date?data.readings.map((r,i)=>`<button class="reading-card" data-reading="${i}"><span class="reading-number">${i+1}</span><span><small>${esc(r.label)}</small><strong>${esc(r.title)}</strong><span class="reading-excerpt">${esc(r.text.slice(0,115))}…</span></span><span aria-hidden="true">›</span></button>`).join(''):''}</div>
     ${data?.date===date?'<p class="note">Toca una lectura para verla a pantalla completa. Amplía con A+ y reduce con A−.</p>':''}
-    <div class="readings-footer"><button class="btn secondary" type="button" data-readings-refresh>Actualizar lecturas</button><p>Fuente: ${source}</p></div>`;
+    <div class="readings-footer"><button class="btn secondary" type="button" data-readings-refresh>Actualizar lecturas</button><p>Fuente: ${source}</p>${psalmLink}</div>`;
   }
   async function show(force=false){
     const current=++token,date=massDateFor();
@@ -195,10 +218,17 @@ export function initGospel({openReading,closeOtherReaders,canEdit=()=>false}){
     }
     data=result;
     saveReadings(result);
-    if(special&&opened?.date===date&&!nav.hidden){
-      const previousPsalm=getPsalm(opened).text;
-      applyOverride(opened,result.psalmOverride??null);
-      if(opened.readings[index].label==='Salmo responsorial'&&getPsalm(opened).text!==previousPsalm)display(true);
+    if(opened?.date===date&&!nav.hidden){
+      const currentReading=opened.readings[index];
+      const updatedIndex=result.readings.findIndex(reading=>reading.label===currentReading.label);
+      if(updatedIndex>=0){
+        const updatedReading=result.readings[updatedIndex];
+        const changed=updatedReading.text!==currentReading.text||updatedReading.title!==currentReading.title||
+          updatedIndex!==index||result.readings.length!==opened.readings.length;
+        opened=structuredClone(result);
+        index=updatedIndex;
+        if(changed)display(true);
+      }
     }
     let message=result.usedOfflineCopy
       ?'Fuentes no disponibles · mostrando la copia guardada de este domingo.'
