@@ -470,7 +470,16 @@ async function duplicateSongPopup(title,sameLyrics=true){
  if(result.value==='skip')await nextCapture();return result.value;
 }
 
-async function saveCurrent() {
+let savingSong=false;
+async function saveCurrent(){
+  if(savingSong)return;
+  savingSong=true;
+  el.save.disabled=true;
+  try{await saveCurrentDraft();}
+  finally{savingSong=false;el.save.disabled=false;}
+}
+
+async function saveCurrentDraft() {
   const d = currentDraft();
   if(!access.isEditor()){toast('Entra como Editor para guardar.');return;}
   if((d.chords||[]).some(c=>c.needsReview)){toast('Revisa y confirma las posiciones marcadas en el editor de acordes.');return;}
