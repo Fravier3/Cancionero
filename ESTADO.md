@@ -15,10 +15,12 @@ JavaScript, Vite, IndexedDB, Supabase y GitHub Pages.
 - El lector de misa ofrece «Corona adviento» para las celebraciones del 13 y el 20 de diciembre de 2026.
 - El panel usa la letra de la biblioteca y los controles de tamaño y cierre de las lecturas.
 - Las 31 pruebas automatizadas y la compilación de producción pasaron.
+- Se verificaron en Chromium móvil el panel, la letra de la biblioteca y el vencimiento con misas de prueba.
+- GitHub Pages sirve la versión 2.7.39, con los archivos de la nueva publicación verificados.
 
 ## En progreso
 
-- Validación de la versión 2.7.39 en GitHub Pages.
+- Sin cambios en curso.
 
 ## Siguiente paso
 
@@ -26,7 +28,7 @@ JavaScript, Vite, IndexedDB, Supabase y GitHub Pages.
 
 ## Pendientes
 
-- Ninguna acción manual para retirar el botón.
+- Los repertorios del 13 y 20 de diciembre todavía no estaban publicados al verificar la aplicación.
 
 ## Decisiones tomadas
 
