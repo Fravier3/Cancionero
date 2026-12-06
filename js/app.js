@@ -736,6 +736,7 @@ async function saveMassKey() {
 function displaySong(song, fromMass = false, refresh = false, gloria = null) {
   if(el.reader.hidden&&state.view==='library'){readerLibraryPosition=captureLibraryPosition();libraryPosition=readerLibraryPosition;}
   $('#reader-mass-tools').hidden = !fromMass;
+  massReadings.refreshAdvent();
   state.readerId = song.id ?? null;
   const editable = !fromMass && access.isEditor() && Boolean(song.id) && !song.shared;
   $('#rd-edit').hidden = !editable; $('#rd-delete').hidden = !editable;
@@ -1193,7 +1194,12 @@ function applyAccess(){
   applyView({resetScroll:false});
 }
 const mass = initMass({ getSongs: () => state.localSongs, categoryName: catName, closeSong: closeReader, syncSongs: store.syncLibrary, openReadings: date=>massReadings.open(date), openSong: (song, refresh, gloria)=>{gospel.resetReader();displaySong(song, true, refresh, gloria);}, canEdit:()=>access.isEditor() });
-const massReadings = initMassReadings({getDate:mass.getReadingDate,getFontSize:currentFontSize,fontSteps:FONT_STEPS});
+const massReadings = initMassReadings({
+  getDate:mass.getReadingDate,
+  getAdventLyrics:()=>state.localSongs.find(song=>norm(song.title)==='ven ven senor no tardes')?.lyrics?.trim()||'',
+  getFontSize:currentFontSize,
+  fontSteps:FONT_STEPS,
+});
 const gospel = initGospel({canEdit:()=>access.isEditor(),openReading:displaySong,closeOtherReaders:()=>mass.resetReader()});
 const access = initAccess({onChange:(_role,{restored=false}={})=>{applyAccess();if(!restored)closeReader();},beforeChange:async()=>{
   if(state.editing&&isEditDirty())return confirmBox({title:'¿Cambiar el modo?',message:'Guarda tus cambios antes de cambiar el modo.',okLabel:'Continuar'});
@@ -1203,6 +1209,7 @@ const access = initAccess({onChange:(_role,{restored=false}={})=>{applyAccess();
 const music=initMusicEditor({getDraft:currentDraft,onChanged:onDraftChanged});
 window.addEventListener('cancionero:sync',async()=>{
   await refresh();
+  massReadings.refreshAdvent();
   mass.refreshSongs();
   if (state.view === 'library' && !el.reader.hidden && !access.isEditor() && state.readerId != null) {
     const current = state.readerSong;
@@ -1226,7 +1233,13 @@ function syncVisibleSongs(view = state.view) {
 }
 window.addEventListener('online',()=>syncVisibleSongs());
 window.addEventListener('cancionero:mass-updated',syncSharedSongs);
-document.addEventListener('visibilitychange',()=>syncVisibleSongs());
-setInterval(()=>syncVisibleSongs('mass'),15000);
+document.addEventListener('visibilitychange',()=>{
+  massReadings.refreshAdvent();
+  syncVisibleSongs();
+});
+setInterval(()=>{
+  if(!el.reader.hidden)massReadings.refreshAdvent();
+  syncVisibleSongs('mass');
+},15000);
 setInterval(()=>syncVisibleSongs('library'),30000);
 init();

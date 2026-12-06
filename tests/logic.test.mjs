@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import { sundayFor, shiftSunday, parseDate, massDateFor, massDateFromPicker, adjacentMassDate, isSpecialMassDate } from '../js/dates.js';
+import { sundayFor, shiftSunday, parseDate, massDateFor, massDateFromPicker, adjacentMassDate, isSpecialMassDate, hasAdventCorona } from '../js/dates.js';
 import {specialReadingsFor} from '../backend/special-readings.js';
 import {lectionaryFor} from '../js/lectionary.js';
 import { layoutLyrics } from '../js/ocr-layout.js';
@@ -47,6 +47,18 @@ test('The default opens the next Mass and exceptions do not repeat annually',()=
   assert.equal(massDateFromPicker('2027-12-25'),'2027-12-26');
   assert.equal(massDateFromPicker('2028-01-01'),'2028-01-02');
   assert.equal(massDateFromPicker('2028-01-06'),'2028-01-09');
+});
+
+test('The Advent crown appears only for the two 2026 Masses and expires at midnight in Puerto Rico',()=>{
+  const beforeExpiry=new Date('2026-12-21T03:59:59Z');
+  const expiry=new Date('2026-12-21T04:00:00Z');
+  for(const date of ['2026-12-13','2026-12-20']){
+    assert.equal(hasAdventCorona(date,beforeExpiry),true);
+    assert.equal(hasAdventCorona(date,expiry),false);
+  }
+  for(const date of [null,'2026-12-06','2026-12-25','2026-12-27','2027-12-19']){
+    assert.equal(hasAdventCorona(date,beforeExpiry),false);
+  }
 });
 
 test('Each special Mass has its own complete reading set and a liturgical source',()=>{

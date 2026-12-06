@@ -16,6 +16,13 @@ export function sundayFor(date=new Date()) {
 export function shiftSunday(key,weeks) {const d=parseDate(key);d.setDate(d.getDate()+weeks*7);return dateKey(d);}
 export function sundayLabel(key) {return parseDate(key)?.toLocaleDateString('es-PR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})||key;}
 
+const ADVENT_CORONA_DATES = new Set(['2026-12-13', '2026-12-20']);
+const ADVENT_CORONA_END = Date.parse('2026-12-21T00:00:00-04:00');
+
+export function hasAdventCorona(key, now = new Date()) {
+  return ADVENT_CORONA_DATES.has(key) && now < ADVENT_CORONA_END;
+}
+
 export function isSpecialMassDate(key) {
   return specialMassDates.includes(key);
 }

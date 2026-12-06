@@ -176,7 +176,11 @@
         <button id="rd-delete" class="icon-btn dark" type="button" aria-label="Eliminar letra" data-icon="trash-2"></button>
       </div>
     </header>
-    <div class="reader-options"><label><input id="show-chords" type="checkbox" checked> Mostrar acordes</label><span id="rd-key"></span><select id="rd-key-choice" aria-label="Tonalidad de la canción" hidden></select></div>
+    <div class="reader-options">
+      <label><input id="show-chords" type="checkbox" checked> Mostrar acordes</label>
+      <button id="mass-open-advent" class="btn secondary small" type="button" aria-haspopup="dialog" aria-controls="mass-readings" hidden>Corona adviento</button>
+      <span id="rd-key"></span><select id="rd-key-choice" aria-label="Tonalidad de la canción" hidden></select>
+    </div>
     <div class="reader-options" id="mass-gloria-options" hidden>
       <label><input id="mass-show-gloria" type="checkbox" aria-controls="rd-lyrics"> Ver Gloria junto a Señor, ten piedad</label>
       <select id="mass-gloria-layout" aria-label="Disposición de las letras" aria-controls="rd-lyrics" hidden>

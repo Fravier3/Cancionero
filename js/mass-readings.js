@@ -1,5 +1,5 @@
 import {$} from './util.js';
-import {sundayLabel} from './dates.js';
+import {hasAdventCorona,sundayLabel} from './dates.js';
 import {cachedReadings,fetchReadings,saveReadings} from './gospel.js';
 import {lectionaryFor} from './lectionary.js';
 
@@ -17,7 +17,8 @@ Y mándame ir a Ti.
 Para que con tus santos te alabe.
 Por los siglos de los siglos. Amén.`;
 
-export function initMassReadings({getDate,getFontSize,fontSteps}){
+export function initMassReadings({getDate,getAdventLyrics,getFontSize,fontSteps}){
+  const adventButton=$('#mass-open-advent');
   const dialog=$('#mass-readings');
   const heading=$('#mass-readings-title');
   const dateLabel=$('#mass-readings-date');
@@ -35,7 +36,7 @@ export function initMassReadings({getDate,getFontSize,fontSteps}){
   const celebration=$('#mass-readings-celebration');
   const fallback=$('#mass-readings-fallback');
   const footer=dialog.querySelector('.mass-readings-footer');
-  let date,lectionary,readings=[],request=0,font=0,closing=false,selectedLabel='';
+  let date,lectionary,readings=[],request=0,font=0,closing=false,adventOpen=false,selectedLabel='';
 
   function display({resetScroll=true}={}){
     const index=readings.findIndex(reading=>reading.label===selectedLabel);
@@ -103,10 +104,10 @@ export function initMassReadings({getDate,getFontSize,fontSteps}){
     bigger.disabled=font===fontSteps.length-1;
   }
 
-  function showDialog({prayer=false}={}){
+  function showDialog(headingText='Lecturas de la misa',{singleText=false}={}){
     closing=false;
-    heading.textContent=prayer?'Oración Alma de Cristo':'Lecturas de la misa';
-    dateLabel.hidden=celebration.hidden=choice.hidden=title.hidden=reference.hidden=footer.hidden=prayer;
+    heading.textContent=headingText;
+    dateLabel.hidden=celebration.hidden=choice.hidden=title.hidden=reference.hidden=footer.hidden=singleText;
     setFont(fontSteps.indexOf(getFontSize()));
     dialog.showModal();
     history.pushState({...history.state,massReadings:true},'');
@@ -124,19 +125,38 @@ export function initMassReadings({getDate,getFontSize,fontSteps}){
     load();
   }
 
-  function openPrayer(){
-    if(dialog.open)return;
+  function openSingleText(headingText,body){
     setStatus();
     fallback.hidden=true;
-    text.textContent=ALMA_DE_CRISTO;
-    showDialog({prayer:true});
+    text.textContent=body;
+    showDialog(headingText,{singleText:true});
     scroll.scrollTop=0;
+  }
+
+  function refreshAdvent(){
+    adventButton.hidden=!hasAdventCorona(getDate());
+    if(!adventOpen)return;
+    if(adventButton.hidden){
+      dismiss();
+      return;
+    }
+    const lyrics=getAdventLyrics();
+    if(text.textContent!==lyrics)text.textContent=lyrics;
+    setStatus(lyrics?'':'La letra aún no está disponible en la biblioteca de este dispositivo.');
+  }
+
+  function openAdvent(){
+    if(dialog.open||!hasAdventCorona(getDate()))return;
+    openSingleText('Ven, ven Señor no tardes',getAdventLyrics());
+    adventOpen=true;
+    refreshAdvent();
   }
 
   function close(){
     if(!dialog.open)return;
     request++;
     closing=false;
+    adventOpen=false;
     dialog.close();
   }
 
@@ -157,7 +177,10 @@ export function initMassReadings({getDate,getFontSize,fontSteps}){
   }
 
   $('#mass-open-readings').onclick=()=>open(getDate());
-  $('#mass-open-prayer').onclick=openPrayer;
+  $('#mass-open-prayer').onclick=()=>{
+    if(!dialog.open)openSingleText('Oración Alma de Cristo',ALMA_DE_CRISTO);
+  };
+  adventButton.onclick=openAdvent;
   $('#mass-readings-close').onclick=dismiss;
   dialog.addEventListener('cancel',event=>{event.preventDefault();dismiss();});
   prev.onclick=()=>step(-1);
@@ -166,5 +189,5 @@ export function initMassReadings({getDate,getFontSize,fontSteps}){
   bigger.onclick=()=>setFont(font+1);
   retry.onclick=()=>load(true);
 
-  return {open,isOpen:()=>dialog.open,close};
+  return {open,isOpen:()=>dialog.open,close,refreshAdvent};
 }
