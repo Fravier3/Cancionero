@@ -12,6 +12,7 @@ JavaScript, Vite, IndexedDB, Supabase y GitHub Pages.
 
 ## Hecho
 
+- GitHub Pages sirve la versión 2.7.40. Se verificaron el HTML, el CSS del visor y el service worker en producción.
 - El visor añade 20 px entre el título y la letra de las canciones sin categoría. Las 31 pruebas, la compilación de la versión 2.7.40 y la comprobación de canciones con y sin categoría en Chromium con vista móvil pasaron.
 
 - El reconocimiento por foto ya no tiene topes diarios ni acumulados. El cambio en Supabase está activo sin actualizar la PWA.
@@ -25,11 +26,9 @@ JavaScript, Vite, IndexedDB, Supabase y GitHub Pages.
 
 ## En progreso
 
-- La versión 2.7.40 quedó en un commit local. La revisión automática requiere autorización explícita para subir a la rama principal y activar GitHub Pages.
+- Sin cambios en curso.
 
 ## Siguiente paso
-
-- Publicar la versión 2.7.40 cuando el usuario lo autorice y verificar la versión servida en GitHub Pages.
 
 - Probar la próxima foto real desde el modo Editor, sin necesidad de reinstalar.
 
