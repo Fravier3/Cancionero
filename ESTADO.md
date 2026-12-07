@@ -1,6 +1,6 @@
 # Estado de Cancionero
 
-Última actualización 2026-12-06 · Codex
+Última actualización 2026-12-07 · Bruno
 
 ## Objetivo
 
@@ -11,6 +11,9 @@ Consultar el repertorio y las lecturas de la misa desde la PWA, con una bibliote
 JavaScript, Vite, IndexedDB, Supabase y GitHub Pages.
 
 ## Hecho
+
+- El reconocimiento por foto ya no tiene topes diarios ni acumulados. El cambio en Supabase está activo sin actualizar la PWA.
+- La prueba de base aceptó una solicitud con 205 intentos de historial simulado, rechazó duplicados y comprobó permisos y el freno de seis intentos por minuto por sesión. Los datos de prueba se revirtieron; no se llamó a OpenAI.
 
 - El lector de misa ofrece «Corona adviento» para las celebraciones del 13 y el 20 de diciembre de 2026.
 - El panel usa la letra de la biblioteca y los controles de tamaño y cierre de las lecturas.
@@ -24,6 +27,8 @@ JavaScript, Vite, IndexedDB, Supabase y GitHub Pages.
 
 ## Siguiente paso
 
+- Probar la próxima foto real desde el modo Editor, sin necesidad de reinstalar.
+
 - Comprobar el acceso directo desde el lector durante la primera misa programada.
 
 ## Pendientes
@@ -31,6 +36,8 @@ JavaScript, Vite, IndexedDB, Supabase y GitHub Pages.
 - Los repertorios del 13 y 20 de diciembre todavía no estaban publicados al verificar la aplicación.
 
 ## Decisiones tomadas
+
+- Se eliminaron los topes de 20 al día y 60 acumulados para permitir tandas grandes; se mantuvieron autenticación, deduplicación y freno por ráfagas. [SQL de referencia](docs/supabase-cancionero-photo-limits.sql).
 
 - El acceso vence al comenzar el 21 de diciembre de 2026 en Puerto Rico.
 
