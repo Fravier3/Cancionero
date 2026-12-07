@@ -1,6 +1,6 @@
 # Estado de Cancionero
 
-Última actualización 2026-12-07 · Bruno
+Última actualización 2026-12-07 · Codex
 
 ## Objetivo
 
@@ -11,6 +11,8 @@ Consultar el repertorio y las lecturas de la misa desde la PWA, con una bibliote
 JavaScript, Vite, IndexedDB, Supabase y GitHub Pages.
 
 ## Hecho
+
+- El visor añade 20 px entre el título y la letra de las canciones sin categoría. Las 31 pruebas, la compilación de la versión 2.7.40 y la comprobación de canciones con y sin categoría en Chromium con vista móvil pasaron.
 
 - El reconocimiento por foto ya no tiene topes diarios ni acumulados. El cambio en Supabase está activo sin actualizar la PWA.
 - La prueba de base aceptó una solicitud con 205 intentos de historial simulado, rechazó duplicados y comprobó permisos y el freno de seis intentos por minuto por sesión. Los datos de prueba se revirtieron; no se llamó a OpenAI.
@@ -23,9 +25,11 @@ JavaScript, Vite, IndexedDB, Supabase y GitHub Pages.
 
 ## En progreso
 
-- Sin cambios en curso.
+- La versión 2.7.40 quedó en un commit local. La revisión automática requiere autorización explícita para subir a la rama principal y activar GitHub Pages.
 
 ## Siguiente paso
+
+- Publicar la versión 2.7.40 cuando el usuario lo autorice y verificar la versión servida en GitHub Pages.
 
 - Probar la próxima foto real desde el modo Editor, sin necesidad de reinstalar.
 

@@ -838,6 +838,10 @@ main {
   display: none;
 }
 
+.reader-scroll:not(.reader-columns) #rd-cat:empty + #rd-lyrics {
+  margin-block-start: var(--s5);
+}
+
 .reader-lyrics {
   --fs: 26px;
   font-size: var(--fs);
