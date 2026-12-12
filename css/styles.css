@@ -1407,11 +1407,16 @@ html,body,button,a,input,select,textarea,summary,.reader-lyrics{touch-action:pan
 .mass-lights span::after {
   content:""; display:block; height:10px; border-radius:50% 50% 55% 55% / 38% 38% 72% 72%;
   background:radial-gradient(ellipse at 34% 28%,white,currentColor 48%,#0004 115%),currentColor;
-  box-shadow:0 0 6px currentColor; transition:opacity .48s ease;
+  box-shadow:0 0 5px 1px currentColor,0 0 9px currentColor;
+  transition:box-shadow .18s ease, color .18s ease;
 }
-.mass-lights .dim::after {opacity:.24; box-shadow:none;}
+.mass-lights span.dim::after {
+  color:#68717a;
+  background:radial-gradient(ellipse at 34% 28%,#bec4ca,#626974 55%,#393e46);
+  box-shadow:none;
+}
 @media (prefers-reduced-motion: reduce) {
-  .mass-lights .dim::after {opacity:1; transition:none; box-shadow:0 0 6px currentColor;}
+  .mass-lights span::after {transition-duration:.65s !important;}
 }
 @media (max-height: 480px) {
   .mass-lights {flex-basis:16px;}

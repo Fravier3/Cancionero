@@ -2,6 +2,8 @@
 const start = Date.parse('2026-12-12T00:00:00-04:00');
 const end = Date.parse('2027-01-07T00:00:00-04:00');
 const colors = ['#008bff', '#ffb000', '#16bd54', '#fb3039'];
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const nextChange = new WeakMap();
 let timer;
 let strands = [];
 
@@ -34,6 +36,8 @@ function strand(offset) {
       bulb.style.top = y(x) + 'px';
       bulb.style.color = colors[(i + offset * 2) % colors.length];
       bulb.style.transform = 'rotate(' + (y(x+12)-y(x-12))*5 + 'deg)';
+      if (Math.random() < .4) bulb.classList.toggle('dim');
+      nextChange.set(bulb, Date.now() + 150 + Math.random()*850);
       row.append(bulb);
     }
   }
@@ -42,10 +46,13 @@ function strand(offset) {
   return {row, remove() { observer.disconnect(); row.remove(); }};
 }
 
-function twinkle() {
+function twinkle(now) {
   for (const {row} of strands) {
     for (const bulb of row.querySelectorAll('span')) {
-      if (Math.random() < .35) bulb.classList.toggle('dim');
+      if (now < nextChange.get(bulb)) continue;
+      const off = bulb.classList.toggle('dim');
+      const duration = (off ? 450 : 700) + Math.random()*650;
+      nextChange.set(bulb, now + duration * (reduced.matches ? 2 : 1));
     }
   }
 
@@ -67,9 +74,9 @@ function sync() {
       .before(strands[0].row);
     document.getElementById('rd-scroll').before(strands[1].row);
   }
-  if (!document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    twinkle();
-    timer = setTimeout(sync, Math.min(end-now, 650 + Math.random()*550));
+  if (!document.hidden) {
+    twinkle(now);
+    timer = setTimeout(sync, Math.min(end-now, reduced.matches ? 400 : 180));
     return;
   }
   timer = setTimeout(sync, Math.min(end-now, 86400000));
@@ -81,4 +88,4 @@ export function showMassLights(active) {
 }
 document.addEventListener('visibilitychange', sync);
 window.addEventListener('pageshow', sync);
-matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', sync);
+reduced.addEventListener('change', sync);
