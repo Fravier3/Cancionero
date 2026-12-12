@@ -36,8 +36,7 @@ function strand(offset) {
       bulb.style.top = y(x) + 'px';
       bulb.style.color = colors[(i + offset * 2) % colors.length];
       bulb.style.transform = 'rotate(' + (y(x+12)-y(x-12))*5 + 'deg)';
-      if (Math.random() < .4) bulb.classList.toggle('dim');
-      nextChange.set(bulb, Date.now() + 150 + Math.random()*850);
+      nextChange.set(bulb, Date.now() + 120 + Math.random()*650);
       row.append(bulb);
     }
   }
@@ -48,14 +47,22 @@ function strand(offset) {
 
 function twinkle(now) {
   for (const {row} of strands) {
-    for (const bulb of row.querySelectorAll('span')) {
-      if (now < nextChange.get(bulb)) continue;
-      const off = bulb.classList.toggle('dim');
-      const duration = (off ? 450 : 700) + Math.random()*650;
+    const bulbs = Array.from(row.querySelectorAll('span'));
+    const maxOff = Math.max(1, Math.floor(bulbs.length / 4));
+    let offCount = bulbs.filter(bulb => bulb.classList.contains('dim')).length;
+    const due = bulbs.filter(bulb => now >= nextChange.get(bulb));
+    // Give bulbs waiting for a chance to turn off priority on the next pass.
+    due.sort((a, b) => nextChange.get(a) - nextChange.get(b));
+    for (const bulb of due) {
+      const isOff = bulb.classList.contains('dim');
+      if (!isOff && offCount >= maxOff) continue;
+
+      bulb.classList.toggle('dim');
+      offCount += isOff ? -1 : 1;
+      const duration = isOff ? 560 + Math.random()*540 : 320 + Math.random()*360;
       nextChange.set(bulb, now + duration * (reduced.matches ? 2 : 1));
     }
   }
-
 }
 
 let inMass = false;
@@ -76,7 +83,7 @@ function sync() {
   }
   if (!document.hidden) {
     twinkle(now);
-    timer = setTimeout(sync, Math.min(end-now, reduced.matches ? 400 : 180));
+    timer = setTimeout(sync, Math.min(end-now, reduced.matches ? 320 : 140));
     return;
   }
   timer = setTimeout(sync, Math.min(end-now, 86400000));
