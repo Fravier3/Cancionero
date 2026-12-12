@@ -1428,3 +1428,17 @@ html,body,button,a,input,select,textarea,summary,.reader-lyrics{touch-action:pan
   .mass-lights {flex-basis:16px;}
   .mass-lights span {scale:.72; translate:0 -1px;}
 }
+
+#mass-entrance-options label {flex:none;}
+#mass-entrance-choice {
+  flex:1;
+  min-width:0;
+  min-height:36px;
+  padding:4px 8px;
+  font:inherit;
+  font-size:16px;
+  color:var(--text);
+  background:white;
+  border:1px solid var(--line);
+  border-radius:8px;
+}

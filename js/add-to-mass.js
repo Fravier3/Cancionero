@@ -23,7 +23,7 @@ export async function addToMass(song,{canEdit,categoryName,categoryNames}){
   const date=massDateFor();
   const target=massMoment(categories)||await chooseMoment(song,date);if(!target||!canEdit())return;
   toast(`Añadiendo a la misa · ${sundayLabel(date)}…`);
-  const record=await fetchMass(date),{slots,extras}=slotsFrom(record?.deleted_at?[]:record?.entries||[]),slot=slots.find(s=>s.moment===target);
+  const record=await fetchMass(date),{slots,extras}=slotsFrom(record?.deleted_at?[]:record?.entries||[],date),slot=slots.find(s=>s.moment===target);
   if(!canEdit())throw new Error('Entra como Editor para continuar.');
   Object.assign(slot,{mode:'song',description:'',song:{songId:String(song.id),title:song.title,lyrics:song.lyrics,key:song.key,chords:song.chords||[],number:song.number||'',category:categoryName(song)}});
   await publishMass(date,planEntries(slots,extras),record?.revision??null);
