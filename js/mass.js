@@ -9,6 +9,33 @@ import {adjacentMassDate,isSpecialMassDate,massDateFor,massDateFromPicker,sunday
 import {slotsFrom,planEntries,descriptionLyrics,resolveMassSong,massGloriaPair} from './mass-plan.js';
 export function initMass({getSongs,categoryName,openSong,closeSong,syncSongs,openReadings,canEdit=()=>false}){
  const root=document.querySelector('#view-mass'),nav=document.querySelector('#mass-reader-nav'),prev=document.querySelector('#mass-prev'),next=document.querySelector('#mass-next');
+ const viewport = window.visualViewport;
+ let searchingForSong = false;
+ let searchStartHeight = 0;
+ let searchStartWidth = 0;
+
+ function syncSongSearchKeyboard() {
+  const fullHeight = Math.max(window.innerHeight, document.documentElement.clientHeight,
+    searchStartWidth === window.innerWidth ? searchStartHeight : 0);
+  const keyboardOpen = viewport && fullHeight - viewport.height > 100;
+  if (!keyboardOpen) searchingForSong = root.contains(document.activeElement)
+    && document.activeElement.matches('[data-slot-search]');
+  root.classList.toggle('mass-search-keyboard', Boolean(searchingForSong && keyboardOpen));
+ }
+
+ root.addEventListener('focusin', event => {
+  if (!event.target.matches('[data-slot-search]')) return;
+  if (!searchingForSong || !root.classList.contains('mass-search-keyboard')) {
+   searchStartHeight = window.innerHeight;
+   searchStartWidth = window.innerWidth;
+  }
+  searchingForSong = true;
+  syncSongSearchKeyboard();
+ });
+ viewport?.addEventListener('resize', syncSongSearchKeyboard);
+ window.addEventListener('resize', syncSongSearchKeyboard);
+ window.addEventListener('pageshow', syncSongSearchKeyboard);
+
  let autoDate=massDateFor();
  let knownDate=null,knownRecord;
  let date=autoDate,renderedDate=null,entries=[],revision=null,published=false,online=false,editing=false,busy=false,generation=0,message='',slots=[],extras=[],reading=[],position=0,readingDate='',readingRevision=null;

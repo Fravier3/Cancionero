@@ -301,6 +301,11 @@ main {
   border-top: 1px solid var(--line);
 }
 
+/* Deja libre el listado mientras el teclado ocupa parte de la pantalla. */
+#app:has(#view-mass.mass-search-keyboard:not([hidden]) .mass-picker[open]) > .tabbar {
+  visibility: hidden;
+}
+
 .tab {
   flex: 1;
   max-width: 220px;
