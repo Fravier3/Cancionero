@@ -1392,3 +1392,28 @@ html,body,button,a,input,select,textarea,summary,.reader-lyrics{touch-action:pan
 }
 .mass-readings {box-shadow:none;}
 .mass-readings::backdrop {-webkit-backdrop-filter:none;backdrop-filter:none;}
+
+/* Guirnaldas en franjas propias, fuera del área desplazable. */
+.mass-lights {
+  position:relative; flex:0 0 22px; overflow:hidden;
+  pointer-events:none; margin-inline: max(10px,env(safe-area-inset-left),env(safe-area-inset-right));
+}
+.mass-lights svg {position:absolute; inset:0; width:100%; height:10px; fill:none; stroke:#43554a; stroke-width:1.2;}
+.mass-lights span {position:absolute; width:8px; margin-left:-4px; transform-origin:50% 0;}
+.mass-lights span::before {
+  content:""; display:block; margin:auto; width:5px; height:4px;
+  background:linear-gradient(90deg,#24382e,#728174,#293d30); border-radius:1px;
+}
+.mass-lights span::after {
+  content:""; display:block; height:10px; border-radius:50% 50% 55% 55% / 38% 38% 72% 72%;
+  background:radial-gradient(ellipse at 34% 28%,white,currentColor 48%,#0004 115%),currentColor;
+  box-shadow:0 0 6px currentColor; transition:opacity .48s ease;
+}
+.mass-lights .dim::after {opacity:.24; box-shadow:none;}
+@media (prefers-reduced-motion: reduce) {
+  .mass-lights .dim::after {opacity:1; transition:none; box-shadow:0 0 6px currentColor;}
+}
+@media (max-height: 480px) {
+  .mass-lights {flex-basis:16px;}
+  .mass-lights span {scale:.72; translate:0 -1px;}
+}

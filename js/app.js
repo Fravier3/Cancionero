@@ -1,3 +1,4 @@
+import {showMassLights} from './mass-lights.js';
 import {resolveMassSong} from './mass-plan.js';
 import {mountAudio,mountMassAudio,closeAudio,audioBusy} from './audio.js';
 import {addToMass} from './add-to-mass.js';
@@ -736,6 +737,7 @@ async function saveMassKey() {
 function displaySong(song, fromMass = false, refresh = false, gloria = null) {
   if(el.reader.hidden&&state.view==='library'){readerLibraryPosition=captureLibraryPosition();libraryPosition=readerLibraryPosition;}
   $('#reader-mass-tools').hidden = !fromMass;
+  showMassLights(fromMass);
   massReadings.refreshAdvent();
   state.readerId = song.id ?? null;
   const editable = !fromMass && access.isEditor() && Boolean(song.id) && !song.shared;
@@ -813,6 +815,7 @@ async function closeReader({ fromPop = false, refreshMass = true } = {}) {
   closeAudio();
   const readingsHistory = Boolean(history.state?.massReadings);
   massReadings.close();
+  showMassLights(false);
   el.reader.hidden = true;
   mass.resetReader(); gospel.resetReader();
   state.readerId = null;
