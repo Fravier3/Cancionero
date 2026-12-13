@@ -1,6 +1,6 @@
 import {$} from './util.js';
 import {hasAdventCorona,sundayLabel} from './dates.js';
-import {cachedReadings,fetchReadings,saveReadings} from './gospel.js';
+import {cachedReadings,fetchReadings,refreshPsalm,saveReadings} from './gospel.js';
 import {lectionaryFor} from './lectionary.js';
 
 const ALMA_DE_CRISTO=`Alma de Cristo, santifícame.
@@ -36,7 +36,7 @@ export function initMassReadings({getDate,getAdventLyrics,getFontSize,fontSteps}
   const celebration=$('#mass-readings-celebration');
   const fallback=$('#mass-readings-fallback');
   const footer=dialog.querySelector('.mass-readings-footer');
-  let date,lectionary,readings=[],request=0,font=0,closing=false,adventOpen=false,selectedLabel='';
+  let date,lectionary,readings=[],request=0,font=0,closing=false,adventOpen=false,selectedLabel='',readingSet=null,loading=false,psalmDirty=false;
 
   function display({resetScroll=true}={}){
     const index=readings.findIndex(reading=>reading.label===selectedLabel);
@@ -78,23 +78,40 @@ export function initMassReadings({getDate,getAdventLyrics,getFontSize,fontSteps}
 
   async function load(force=false){
     const token=++request;
+    loading=true;
     const previous=cachedReadings(date);
-    if(!force)setReadings(previous);
+    if(!force){readingSet=previous;setReadings(previous);}
     retry.hidden=true;
     fallback.hidden=true;
     setStatus(readings.length?'':'Cargando las lecturas…');
     const result=await fetchReadings(date,{force,previous}).catch(()=>null);
     if(token!==request||!dialog.open)return;
+    loading=false;
     if(!result){
       setStatus('No se pudieron cargar las lecturas.');
       fallback.hidden=!lectionary.differentCalendar;
       retry.hidden=false;
       return;
     }
+    readingSet=result;
     saveReadings(result);
     setReadings(result,{preserve:true});
     setStatus(result.usedOfflineCopy?'Mostrando las lecturas guardadas.':'');
     retry.hidden=!result.usedOfflineCopy;
+    if(psalmDirty){psalmDirty=false;syncPsalm(date);}
+  }
+
+  async function syncPsalm(target=date){
+    if(!dialog.open||footer.hidden||target!==date)return;
+    if(loading){psalmDirty=true;return;}
+    const previous=readingSet;
+    const generation=request;
+    const updated=await refreshPsalm(previous);
+    if(!updated||request!==generation||readingSet!==previous||!dialog.open)return;
+    readingSet=updated;
+    readings=updated.readings;
+    saveReadings(updated);
+    if(selectedLabel==='Salmo responsorial')display({resetScroll:false});
   }
 
   function setFont(index){
@@ -155,6 +172,9 @@ export function initMassReadings({getDate,getAdventLyrics,getFontSize,fontSteps}
   function close(){
     if(!dialog.open)return;
     request++;
+    loading=false;
+    psalmDirty=false;
+    readingSet=null;
     closing=false;
     adventOpen=false;
     dialog.close();
@@ -189,5 +209,5 @@ export function initMassReadings({getDate,getAdventLyrics,getFontSize,fontSteps}
   bigger.onclick=()=>setFont(font+1);
   retry.onclick=()=>load(true);
 
-  return {open,isOpen:()=>dialog.open,close,refreshAdvent};
+  return {open,syncPsalm,isOpen:()=>dialog.open,close,refreshAdvent};
 }

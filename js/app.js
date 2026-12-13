@@ -13,6 +13,7 @@ import * as store from './db.js';
 import { confirmBox, askText, modal, toast } from './ui.js';
 import { cancelOcr } from './ocr.js';
 import { initPWA } from './pwa.js';
+import { initLiveSync } from './live-sync.js';
 import { cropImage } from './crop.js';
 import { initMass } from './mass.js';
 import { initAccess } from './access.js';
@@ -161,9 +162,10 @@ function mergeSongs(){
   const seen=new Set();state.songs=[...state.localSongs,...state.sharedSongs.filter(s=>!ids.has(s.songId)&&!unique.has(norm(s.title)+'|'+norm(s.lyrics)))].filter(s=>{const key=norm(s.title)+'|'+norm(s.lyrics);if(seen.has(key))return false;seen.add(key);return true;}).map(s=>({...s,_t:norm(s.title),_l:norm(s.lyrics)}));
   state.songs.sort((a,b)=>a._t.localeCompare(b._t,'es'));
 }
-let sharedLoading=false,lastSharedDate=null,lastSharedRecord;
-async function syncSharedSongs(){
-  if(sharedLoading)return;sharedLoading=true;
+let sharedLoading=false,sharedQueued=false,lastSharedDate=null,lastSharedRecord;
+async function syncSharedSongs({afterCurrent=false}={}){
+  if(sharedLoading){sharedQueued ||= afterCurrent;return;}
+  sharedLoading=true;
   const date=massDateFor();
   try{
     let record;
@@ -177,9 +179,12 @@ async function syncSharedSongs(){
     lastSharedDate=date;
     lastSharedRecord=record;
     state.sharedSongs=(record?.deleted_at?[]:record?.entries||[]).filter(s=>s.kind!=='description').map((s,i)=>({...s,id:`shared:${date}:${i}`,shared:true}));
-    mergeSongs();renderLibrary();
+    mergeSongs();updateLibraryReader();renderLibrary();
   }catch{/* existing local songs remain readable */}
-  finally{sharedLoading=false;}
+  finally{
+    sharedLoading=false;
+    if(sharedQueued){sharedQueued=false;syncSharedSongs();}
+  }
 }
 const songCategories=s=>categoryIds(s).length?categoryIds(s):state.cats.filter(c=>(s.category||'').split(' · ').some(name=>norm(name)===norm(c.name))).map(c=>c.id);
 const catName = song => categoryLabels({...song,categoryIds:songCategories(song)},state.cats).join(' · ')||song.category||'';
@@ -353,6 +358,7 @@ async function navigate(view) {
   if (view === 'add' && state.addMode === 'editor') renderEditor();
   if (view === 'library') {renderLibrary();store.syncLibrary();syncSharedSongs();}
   applyView();
+  live.update();
   if (view === 'mass') {await store.syncLibrary();await refresh();await mass.show();}
   if (view === 'gospel') await gospel.show();
   return true;
@@ -1210,39 +1216,88 @@ const access = initAccess({onChange:(_role,{restored=false}={})=>{applyAccess();
   return true;
 }});
 const music=initMusicEditor({getDraft:currentDraft,onChanged:onDraftChanged});
+function updateLibraryReader(){
+  if(state.view!=='library'||el.reader.hidden||state.readerId==null)return;
+  const current=state.readerSong;
+  const updated=current.shared
+    ? state.songs.find(song=>String(song.id)===String(current.songId)) ||
+      state.sharedSongs.find(song=>song.moment===current.moment &&
+        (song.songId ? song.songId===current.songId : song.title===current.title))
+    : state.songs.find(song=>song.id===state.readerId);
+  if(!updated)return;
+  const song=current.shared?resolveMassSong({...updated,shared:true},state.localSongs):updated;
+  if(song.lyrics===current.lyrics && song.title===current.title && song.number===current.number
+    && catName(song)===el.rdCat.textContent && keyLabel(song.key)===keyLabel(current.key)
+    && JSON.stringify(song.chords)===JSON.stringify(current.chords))return;
+  state.readerSong=song;
+  el.rdTitle.textContent=(song.number?song.number+' · ':'')+song.title;
+  el.rdCat.textContent=catName(song);
+  $('#rd-key').textContent=keyLabel(song.key);
+  renderReaderMusic();
+}
+
 window.addEventListener('cancionero:sync',async()=>{
   await refresh();
   massReadings.refreshAdvent();
   mass.refreshSongs();
-  if (state.view === 'library' && !el.reader.hidden && !access.isEditor() && state.readerId != null) {
-    const current = state.readerSong;
-    const updated = current.shared ? resolveMassSong(current, state.localSongs) : state.songs.find(song => song.id === state.readerId);
-    if (updated && (updated.lyrics !== current.lyrics || updated.title !== current.title
-      || updated.number !== current.number || keyLabel(updated.key) !== keyLabel(current.key)
-      || JSON.stringify(updated.chords) !== JSON.stringify(current.chords))) {
-      state.readerSong = updated;
-      el.rdTitle.textContent = (updated.number ? updated.number + ' · ' : '') + updated.title;
-      $('#rd-key').textContent = keyLabel(updated.key);
-      renderReaderMusic();
-    }
-  }
+  updateLibraryReader();
   renderLibrary();
   if(!el.sheet.hidden)renderSheet();
 });
-function syncVisibleSongs(view = state.view) {
-  if(document.visibilityState!=='visible'||state.view!==view)return;
-  if(view==='mass'||view==='library')store.syncLibrary();
-  if(view==='library')syncSharedSongs();
+const canSyncLive=()=>document.visibilityState==='visible'&&['mass','library','gospel'].includes(state.view);
+const pendingLiveChanges=new Map();
+let liveTimer,lastFallback=0,lastPsalmFallback=0;
+
+function queueLiveRefresh(scope='all',date){
+  if(!canSyncLive())return;
+  // A burst of edits should cause one revalidation per open section.
+  pendingLiveChanges.set(date?`${scope}:${date}`:scope,{scope,date});
+  if(liveTimer)return;
+  liveTimer=setTimeout(()=>{
+    liveTimer=undefined;
+    const all=pendingLiveChanges.has('all');
+    const changes=[...pendingLiveChanges.values()];
+    pendingLiveChanges.clear();
+    if(!canSyncLive())return;
+    const view=state.view;
+    const massDates=changes.filter(change=>change.scope==='mass').map(change=>change.date);
+    const psalmDates=changes.filter(change=>change.scope==='psalm').map(change=>change.date);
+    if((view==='mass'||view==='library')&&(all||changes.some(change=>change.scope==='library'))){
+      store.syncLibrary({afterCurrent:true});
+    }
+    if(view==='mass'){
+      if(all)mass.syncMass();
+      else for(const date of massDates)mass.syncMass(date);
+      if(all)massReadings.syncPsalm();
+      else for(const date of psalmDates)massReadings.syncPsalm(date);
+    }
+    if(view==='library'&&(all||massDates.includes(massDateFor())))syncSharedSongs({afterCurrent:true});
+    if(view==='gospel'&&(all||psalmDates.includes(massDateFor())))gospel.syncPsalm();
+  },350);
 }
-window.addEventListener('online',()=>syncVisibleSongs());
-window.addEventListener('cancionero:mass-updated',syncSharedSongs);
+
+const live=initLiveSync({onChange:queueLiveRefresh,onConnect:()=>queueLiveRefresh(),shouldListen:canSyncLive});
+window.addEventListener('online',()=>queueLiveRefresh());
+window.addEventListener('pageshow',event=>{if(event.persisted)queueLiveRefresh();});
+window.addEventListener('cancionero:mass-updated',()=>syncSharedSongs());
 document.addEventListener('visibilitychange',()=>{
   massReadings.refreshAdvent();
-  syncVisibleSongs();
+  queueLiveRefresh();
 });
 setInterval(()=>{
   if(!el.reader.hidden)massReadings.refreshAdvent();
-  syncVisibleSongs('mass');
+  if(!canSyncLive())return;
+  const now=Date.now();
+  const interval=live.isConnected()?60000:state.view==='mass'?15000:30000;
+  if(now-lastFallback<interval)return;
+  lastFallback=now;
+  if(state.view==='mass')mass.syncMass();
+  if(state.view==='mass'||state.view==='library')store.syncLibrary();
+  if(state.view==='library')syncSharedSongs();
+  if(now-lastPsalmFallback>=60000){
+    lastPsalmFallback=now;
+    if(state.view==='mass')massReadings.syncPsalm();
+    if(state.view==='gospel')gospel.syncPsalm();
+  }
 },15000);
-setInterval(()=>syncVisibleSongs('library'),30000);
-init();
+init().then(()=>live.update());

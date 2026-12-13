@@ -37,7 +37,7 @@ export function initMass({getSongs,categoryName,openSong,closeSong,syncSongs,ope
  window.addEventListener('pageshow', syncSongSearchKeyboard);
 
  let autoDate=massDateFor();
- let knownDate=null,knownRecord;
+ let knownDate=null,knownRecord,refreshQueued=false;
  let date=autoDate,renderedDate=null,entries=[],revision=null,published=false,online=false,editing=false,busy=false,generation=0,message='',slots=[],extras=[],reading=[],position=0,readingDate='',readingRevision=null;
  function render(){const {songs,alternate}=splitMassEntries(entries,date);renderedDate=date;root.innerHTML=`<div class="mass-heading"><h2>${editing?'Organizar misa':isSpecialMassDate(date)?'Misa especial':'Misa del domingo'}</h2><p>Un mismo repertorio para todos, en el mismo orden.</p></div><div class="mass-date"><button class="icon-btn" data-act="prev" aria-label="Misa anterior">‹</button><div><label for="mass-date">${esc(sundayLabel(date))}</label><input id="mass-date" type="date" value="${date}" aria-label="Fecha de misa"></div><button class="icon-btn" data-act="next" aria-label="Misa siguiente">›</button></div><p class="mass-sync" role="status">${esc(message)}</p>
  ${editing?`<p>Elige una canción o escribe una descripción para cada momento. Puedes dejar momentos vacíos.</p><div class="mass-slots">${slots.map((s,i)=>{const alternateSlot=s.moment===ALTERNATE_ENTRANCE;return `<section class="mass-slot"><h3>${alternateSlot?'Entrada alternativa (opcional)':`${MOMENTS.indexOf(s.moment)+1}. ${esc(s.moment)}`}</h3>${alternateSlot?'':`<div class="mass-slot-mode"><label><input type="radio" name="moment-${i}" data-slot-mode="${i}" value="song" ${s.mode==='song'?'checked':''}> Canción</label><label><input type="radio" name="moment-${i}" data-slot-mode="${i}" value="description" ${s.mode==='description'?'checked':''}> Descripción</label></div>`}${s.mode==='description'?`<input data-slot-description="${i}" maxlength="500" value="${esc(s.description)}" placeholder="Por ejemplo: Abre mis labios señor" aria-label="Descripción de ${esc(s.moment)}">`:`<details class="mass-picker" data-picker="${i}"><summary>${esc(s.song?.title||'Seleccionar canción…')}</summary><div class="mass-picker-menu"><input type="search" data-slot-search="${i}" placeholder="Buscar por título o fragmento de la letra…" aria-label="Buscar canción para ${esc(s.moment)}" autocomplete="off"><div data-slot-results="${i}"></div></div></details>`}</section>`;}).join('')}</div>${extras.length?`<h3>Otras canciones conservadas de la misa anterior</h3>${extras.map((e,i)=>`<p>${esc(e.title)} <button class="btn ghost" data-extra="${i}">Quitar</button></p>`).join('')}`:''}<div class="mass-edit-tools"><button class="btn primary" data-act="save">Guardar misa para todos</button><button class="btn secondary" data-act="cancel">Cancelar</button></div>`:`<div class="mass-edit-tools">${canEdit()?`<button class="btn secondary" data-act="edit" ${online?'':'disabled'}>Organizar misa</button>${published?`<button class="btn ghost" data-act="edit" ${online?'':'disabled'}>Editar misa</button>`:''}`:''}<button class="btn ghost" data-act="refresh">Actualizar</button><button class="btn secondary" data-act="readings" aria-haspopup="dialog" aria-controls="mass-readings">Lecturas</button></div><button class="btn primary block big" data-act="start" ${songs.length?'':'disabled'}>Comenzar misa</button><ol class="mass-order">${songs.map((e,i)=>`<li><span class="mass-number">${i+1}</span><button class="mass-song" data-read="${i}"><small>${esc(e.moment||e.category||'Canción')}${e.moment==='Entrada'&&alternate&&e.kind!=='description'?' · 2 opciones':''}</small><strong>${esc(e.kind==='description'?descriptionLyrics(e.description).replace(/\n+/g,' '):e.title)}</strong>${keyLabel(resolveMassSong(e,getSongs()).key)?`<small>${esc(keyLabel(resolveMassSong(e,getSongs()).key))}</small>`:''}</button></li>`).join('')}</ol>${songs.length?'':'<p class="mass-empty">Todavía no hay canciones para esta misa.</p>'}`}
@@ -60,23 +60,12 @@ export function initMass({getSongs,categoryName,openSong,closeSong,syncSongs,ope
    if(id!==generation||quiet&&editing)return;
    if(connected){knownDate=target;knownRecord=record;}
    online=connected;
-   // Refresh the open reader when a new repertoire is published for its date.
-   if((connected||record)&&reading.length&&readingDate===target&&nextRevision!==readingRevision){
-    const current=selectedReading();
-    const {songs,alternate}=splitMassEntries(nextEntries,target);
-    if(!songs.length)closeSong({refreshMass:false});
-    else{
-     const sameMoment=current.moment?songs.findIndex(e=>e.moment===current.moment):-1;
-     const sameSong=current.songId?songs.findIndex(e=>e.songId===current.songId):-1;
-     position=sameMoment>=0?sameMoment:sameSong>=0?sameSong:Math.min(position,songs.length-1);
-     reading=songs.slice();readingAlternate=alternate;readingRevision=nextRevision;
-     const updated=selectedReading();
-     reader(Boolean(current.songId&&current.songId===updated.songId)||JSON.stringify(current)===JSON.stringify(updated));
-    }
+   if(connected&&reading.length&&readingDate===target&&nextRevision!==readingRevision){
+    updateReaderPlan(nextEntries,target,nextRevision);
    }
    entries=nextEntries;revision=nextRevision;published=nextPublished;
    message=online?'Repertorio compartido.':'Sin conexión · copia guardada.';render();
-  }finally{if(id===generation){busy=false;root.inert=false;}}
+  }finally{if(id===generation)finishLoad();}
  }
  async function leave(target){if(editing&&!await confirmBox({title:'¿Salir de la edición?',message:'Hay cambios sin publicar.',okLabel:'Salir sin guardar'}))return;editing=false;await load(target);}
  const gloriaOptions=document.querySelector('#mass-gloria-options');
@@ -104,6 +93,24 @@ export function initMass({getSongs,categoryName,openSong,closeSong,syncSongs,ope
   reader();
  };
 
+
+ function updateReaderPlan(entries,target,revision){
+  const current=selectedReading();
+  const {songs,alternate}=splitMassEntries(entries,target);
+  if(!songs.length){closeSong({refreshMass:false});return;}
+  const sameMoment=current.moment?songs.findIndex(entry=>entry.moment===current.moment):-1;
+  const sameSong=current.songId?songs.findIndex(entry=>entry.songId===current.songId):-1;
+  position=sameMoment>=0?sameMoment:sameSong>=0?sameSong:Math.min(position,songs.length-1);
+  reading=songs;
+  readingAlternate=alternate;
+  readingRevision=revision;
+  const updated=selectedReading();
+  const sameSelection=current.kind==='description'
+   ? updated.kind==='description' && current.moment===updated.moment
+   : updated.kind!=='description' && (current.songId && updated.songId
+     ? current.songId===updated.songId : current.title===updated.title);
+  reader(sameSelection);
+ }
 
  function reader(refresh=false){
   const primary=reading[position];
@@ -161,12 +168,27 @@ export function initMass({getSongs,categoryName,openSong,closeSong,syncSongs,ope
   if(alternate&&(primary.mode!=='song'||!primary.song))return toast('Selecciona primero la canción principal de Entrada.');
   if(alternate&&primary.song.songId===alternate.songId)return toast('Selecciona dos canciones distintas para Entrada.');
  }
- if(action==='save'||action==='delete'){const expected=revision,target=date;if(action==='delete'&&!await confirmBox({title:'¿Estás seguro que quieres borrar esta misa?',message:'Se borrará para todos. Las canciones de la biblioteca se conservan.',okLabel:'Borrar misa',danger:true}))return;generation++;busy=true;root.inert=true;try{const record=action==='delete'?await deleteMass(target,expected):await publishMass(target,planEntries(slots,extras),expected);entries=record.entries;revision=record.revision;published=!record.deleted_at;editing=false;await db.masses.put(record).catch(()=>{});message=action==='delete'?'Misa borrada para todos.':'Misa guardada para todos.';render();window.dispatchEvent(new Event('cancionero:mass-updated'));toast(message);}catch(error){message=error.message;const node=root.querySelector('.mass-sync');if(node)node.textContent=message;toast(message,5000);}finally{busy=false;root.inert=false;}}
+ if(action==='save'||action==='delete'){const expected=revision,target=date;if(action==='delete'&&!await confirmBox({title:'¿Estás seguro que quieres borrar esta misa?',message:'Se borrará para todos. Las canciones de la biblioteca se conservan.',okLabel:'Borrar misa',danger:true}))return;generation++;busy=true;root.inert=true;try{const record=action==='delete'?await deleteMass(target,expected):await publishMass(target,planEntries(slots,extras),expected);entries=record.entries;revision=record.revision;published=!record.deleted_at;editing=false;await db.masses.put(record).catch(()=>{});message=action==='delete'?'Misa borrada para todos.':'Misa guardada para todos.';render();window.dispatchEvent(new Event('cancionero:mass-updated'));toast(message);}catch(error){message=error.message;const node=root.querySelector('.mass-sync');if(node)node.textContent=message;toast(message,5000);}finally{finishLoad();}}
  });
  function rollover(){const current=massDateFor();if(current!==autoDate){if(date===autoDate&&!editing)date=current;autoDate=current;}}
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){rollover();if(!editing&&!busy&&!root.hidden)load(date,{quiet:true});}});
+ function syncMass(target){
+  rollover();
+  if(document.visibilityState!=='visible'||root.hidden||editing||(target&&target!==date))return;
+  if(busy){refreshQueued=true;return;}
+  return load(date,{quiet:true});
+ }
+
+ function finishLoad(){
+  busy=false;
+  root.inert=false;
+  if(refreshQueued){
+   refreshQueued=false;
+   queueMicrotask(()=>syncMass());
+  }
+ }
+
  document.addEventListener('click',e=>{root.querySelectorAll('.mass-picker[open]').forEach(p=>{if(!p.contains(e.target))p.open=false;});});
- setInterval(()=>{rollover();if(!editing&&!busy&&!root.hidden&&document.visibilityState==='visible')load(date,{quiet:true});},15000);window.addEventListener('online',()=>{if(!editing&&!busy&&!root.hidden)load(date,{quiet:true});});window.addEventListener('beforeunload',e=>{if(editing){e.preventDefault();e.returnValue='';}});
+ window.addEventListener('beforeunload',e=>{if(editing){e.preventDefault();e.returnValue='';}});
  function refreshSongs(){
   const songs=getSongs();
   entries=entries.map(entry=>resolveMassSong(entry,songs));
@@ -176,7 +198,7 @@ export function initMass({getSongs,categoryName,openSong,closeSong,syncSongs,ope
   if(current&&(changed(current)||changed(alternateForCurrentSong())||changed(gloria)))reader(true);
   if(!editing&&root.children.length)render();
  }
- return {refreshSongs,getReadingDate:()=>reading.length?readingDate:null,show:()=>{rollover();return editing?Promise.resolve():load();},resetReader,isEditing:()=>editing,setCanEdit:allowed=>{
+ return {refreshSongs,syncMass,getReadingDate:()=>reading.length?readingDate:null,show:()=>{rollover();return editing?Promise.resolve():load();},resetReader,isEditing:()=>editing,setCanEdit:allowed=>{
   if(!allowed){editing=false;pairedReading=false;}
   if(reading.length)reader(true);
   if(root.children.length)render();

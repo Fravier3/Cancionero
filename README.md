@@ -30,14 +30,14 @@ Canciones y lecturas se abren a pantalla completa, con fuente inicial de 28 px, 
 
 - Se abre el domingo actual o el próximo según la fecha local del dispositivo. Sábado y domingo apuntan a la misma celebración. Se puede elegir otra fecha.
 - Todos ven las canciones, letras y orden publicados, sin cuenta. Por decisión expresa del propietario, todos pueden pulsar **Editar misa** y **Guardar cambios para todos**.
-- Los cambios se consultan cada 10 segundos mientras la sección está visible y al volver a la app. Durante la lectura, una actualización ofrece un botón para cargar el repertorio nuevo sin interrumpir la canción actual.
+- Supabase Realtime avisa de cambios publicados en el repertorio, biblioteca y respuesta del salmo. La app visible vuelve a cargar los datos de la sección activa sin recargar la página ni pedir confirmación. Si se reemplaza la canción abierta, el lector muestra el reemplazo en el mismo momento de la misa. Las correcciones de la misma canción conservan la posición de lectura. Las consultas periódicas y la verificación al volver a la app sirven de respaldo.
 - Publicación con control de revisión: una edición antigua se rechaza si otra persona guardó primero. Sin conexión se muestra la última copia descargada; no se encolan publicaciones silenciosas.
 - Las letras de la misa son copias del repertorio al añadirlas. Las ediciones posteriores de la biblioteca local no cambian una misa publicada.
 - Los respaldos incluyen letras y copias descargadas de misas. Importar un respaldo no publica nada; se puede recuperar una misa local desde la edición de una fecha vacía.
 
 ## Supabase
 
-Proyecto existente **Desarollos Fran** (`syyealdlapxmpeccaary`). Tabla independiente `public.cancionero_masses`; no se cambian las tablas de otras apps. Esquema de referencia: `docs/supabase-schema.sql`; migración remota `cancionero_shared_sunday_masses`.
+Proyecto existente **Desarollos Fran** (`syyealdlapxmpeccaary`). Tabla independiente `public.cancionero_masses`; no se cambian las tablas de otras apps. [Configuración de Realtime](backend/realtime.sql). Esquema de referencia: `docs/supabase-schema.sql`; migración remota `cancionero_shared_sunday_masses`.
 
 El frontend utiliza solamente una clave publicable. RLS permite lectura y edición colaborativa intencional. Los permisos por columna permiten insertar fecha/letras y editar letras; el servidor controla fecha inmutable, revisión y hora. No se otorga DELETE. Se limitan fechas a domingos, cantidad de canciones y tamaño del texto. No hay funciones SECURITY DEFINER ni credenciales privilegiadas en el cliente.
 

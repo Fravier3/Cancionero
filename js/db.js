@@ -23,8 +23,8 @@ async function changedRows(table,known){
  return publicRows(table);
 }
 
-export function syncLibrary({force=false}={}){
- if(syncing)return syncing;
+export function syncLibrary({force=false,afterCurrent=false}={}){
+ if(syncing)return afterCurrent?syncing.then(()=>syncLibrary({force})):syncing;
  syncing=(async()=>{
   let changed=false;
   const previousMessage=syncState.message;

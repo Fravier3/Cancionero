@@ -114,6 +114,16 @@ function applyOverride(result,override){
   psalm.originalText??=psalm.text;
   psalm.text=override?replaceResponse(psalm.originalText,override.response):formatPsalm(psalm.originalText);
 }
+export async function refreshPsalm(result){
+  if(!getPsalm(result))return null;
+  const override=await fetchOverride(result.date).catch(()=>undefined);
+  if(override===undefined || (override?.revision===result.psalmOverride?.revision
+    && override?.response===result.psalmOverride?.response))return null;
+  const updated=structuredClone(result);
+  applyOverride(updated,override);
+  return updated;
+}
+
 export function saveReadings(result){
   if(specialPassages[result.date]){
     writeStorage(specialResponseKey(result.date),JSON.stringify(result.psalmOverride??null));
@@ -158,7 +168,7 @@ export async function fetchReadings(date,{force=false,previous=cachedReadings(da
 export function initGospel({openReading,closeOtherReaders,canEdit=()=>false}){
   const root=document.querySelector('#view-gospel'),nav=document.querySelector('#gospel-reader-nav');
   const prev=document.querySelector('#gospel-prev'),next=document.querySelector('#gospel-next');
-  let data=null,token=0,index=0,opened=null,shownDate=null;
+  let data=null,token=0,index=0,opened=null,shownDate=null,loading=false,psalmDirty=false;
   async function editResponse(readingSet){
     if(!canEdit()||!getPsalm(readingSet))return;
     const date=readingSet.date;
@@ -174,6 +184,7 @@ export function initGospel({openReading,closeOtherReaders,canEdit=()=>false}){
       applyOverride(latest,response);
       if(data?.date===date){
         token++;
+        loading=false;
         if(data!==latest)applyOverride(data,response);
         saveReadings(data);
         render('Respuesta guardada para todos.');
@@ -206,12 +217,14 @@ export function initGospel({openReading,closeOtherReaders,canEdit=()=>false}){
   async function show(force=false){
     const current=++token,date=massDateFor();
     shownDate=date;
+    loading=true;
     const special=isSpecialMassDate(date);
     const previous=cachedReadings(date);
     data=previous;
     render(data?(special?'':'Lecturas guardadas de este domingo.'):'Cargando las lecturas…');
     const result=await fetchReadings(date,{force,previous}).catch(()=>null);
     if(current!==token||date!==massDateFor())return;
+    loading=false;
     if(!result){
       render('No se pudieron cargar las lecturas. Pulsa Actualizar lecturas para reintentar.');
       return;
@@ -235,7 +248,24 @@ export function initGospel({openReading,closeOtherReaders,canEdit=()=>false}){
       :special?'':'Lecturas de este domingo listas para leer.';
     if(!psalmResponse(getPsalm(result)?.text))message='Las lecturas están disponibles. Pulsa Actualizar lecturas para volver a buscar la respuesta del salmo.';
     render(message);
+    if(psalmDirty){psalmDirty=false;syncPsalm(date);}
   }
+
+  async function syncPsalm(date=shownDate){
+    if(root.hidden||date!==shownDate)return;
+    if(loading){psalmDirty=true;return;}
+    const previous=data;
+    const updated=await refreshPsalm(previous);
+    if(!updated||data!==previous||shownDate!==date||root.hidden)return;
+    data=updated;
+    saveReadings(updated);
+    if(opened?.date===date&&!nav.hidden){
+      opened=structuredClone(updated);
+      if(opened.readings[index]?.label==='Salmo responsorial')display(true);
+    }
+    render();
+  }
+
   function display(refresh=false){
     const r=opened.readings[index];editButton.hidden=!canEdit()||r.label!=='Salmo responsorial';closeOtherReaders();
     openReading({title:r.label,category:r.title,lyrics:r.text,source:'gospel'},false,refresh);
@@ -252,5 +282,5 @@ export function initGospel({openReading,closeOtherReaders,canEdit=()=>false}){
   const checkDate=()=>{if(!root.hidden&&shownDate!==massDateFor())show();};
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkDate();});
   setInterval(checkDate,60000);
-  return {show,updateAccess:()=>{editButton.hidden=!canEdit()||opened?.readings[index]?.label!=='Salmo responsorial';if(shownDate)render();},resetReader:()=>{nav.hidden=true;}};
+  return {show,syncPsalm,updateAccess:()=>{editButton.hidden=!canEdit()||opened?.readings[index]?.label!=='Salmo responsorial';if(shownDate)render();},resetReader:()=>{nav.hidden=true;}};
 }
