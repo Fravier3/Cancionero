@@ -43,6 +43,6 @@ El frontend utiliza solamente una clave publicable. RLS permite lectura y edici�
 
 ## Desarrollo y verificación
 
-`python -m http.server 8080` para abrir localmente. `node --test tests/logic.test.mjs` comprueba fechas y reconstrucción de estrofas. Subir la versión en `index.html`, `version.json` y `sw.js` en cada publicación.
+Ejecuta `npm ci`, `npm test` y `npm run build`. La versión de `package.json` se aplica al HTML, `version.json` y el service worker generados en `dist`.
 
-El service worker actualiza sin reinstalación, conserva IndexedDB y elimina solo cachés de Cancionero. La recarga automática se aplaza mientras hay una captura, una letra sin guardar o una misa en edición.
+Cancionero busca una versión nueva al volver al primer plano. Cuando el service worker nuevo está activo, la PWA se recarga una vez y recupera la sección y fecha de misa que estaban abiertas. La recarga espera mientras hay una lectura o edición en curso. El despliegue conserva IndexedDB y solo reemplaza las cachés de Cancionero.

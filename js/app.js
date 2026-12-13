@@ -12,7 +12,7 @@ import { icon, hydrateIcons } from './icons.js';
 import * as store from './db.js';
 import { confirmBox, askText, modal, toast } from './ui.js';
 import { cancelOcr } from './ocr.js';
-import { initPWA } from './pwa.js';
+import { initPWA, takeUpdateResume } from './pwa.js';
 import { initLiveSync } from './live-sync.js';
 import { cropImage } from './crop.js';
 import { initMass } from './mass.js';
@@ -330,7 +330,7 @@ function applyView({resetScroll=true}={}) {
   if(resetScroll){if(state.view==='library'&&libraryPosition)restoreLibraryPosition(libraryPosition);else window.scrollTo(0,0);}
 }
 
-async function navigate(view) {
+async function navigate(view,{massDate}={}) {
   const method = ['editor','scan'].includes(view) ? view : null;
   if(captureTotal&&(view!=='add'&&view!=='editor'||method==='scan')){if(!await confirmBox({title:'¿Salir de la revisión?',message:'Las canciones que ya guardaste se conservan. Las pendientes de esta foto se descartarán.',okLabel:'Salir'}))return false;captureQueue=[];captureTotal=0;captureIndex=0;drafts.fresh=emptyDraft();persistDraft.flush();}
 
@@ -359,7 +359,7 @@ async function navigate(view) {
   if (view === 'library') {renderLibrary();store.syncLibrary();syncSharedSongs();}
   applyView();
   live.update();
-  if (view === 'mass') {await store.syncLibrary();await refresh();await mass.show();}
+  if (view === 'mass') {await store.syncLibrary();await refresh();await mass.show(massDate);}
   if (view === 'gospel') await gospel.show();
   return true;
 }
@@ -1180,15 +1180,30 @@ async function init() {
   renderCatSelect();
   updateDraftDot();
   applyAccess();
+  const resume = takeUpdateResume();
+  if (resume?.view === 'library') {
+    if (['all','none'].includes(resume.category) || state.catById.has(resume.category)) state.cat = resume.category;
+    state.q = el.q.value = resume.query ?? '';
+    libraryPosition = resume.position;
+    renderLibrary();
+    restoreLibraryPosition(libraryPosition);
+  } else if (['mass','gospel','add'].includes(resume?.view)) {
+    await access.ready;
+    if (resume.view === 'add') navigate(resume.addMode === 'scan' ? 'scan' : 'editor');
+    else navigate(resume.view,{massDate:resume.massDate});
+  }
   store.syncLibrary();syncSharedSongs();
   initPWA({
-    canReload: () => {
-      const searching = state.view === 'library' && (state.q.trim() !== '' || document.activeElement === el.q);
-      return document.visibilityState === 'visible' && !searching && el.reader.hidden
-        && canReloadSession() && !audioBusy() && !savingMassKey && !access.isChoosing() && !mass.isEditing()
-        && !ocrRunning && !isEditDirty() && !hasContent(drafts.fresh);
+    canReload: () => el.reader.hidden && el.sheet.hidden && el.busy.hidden
+      && !document.querySelector('dialog[open], #modal-root [aria-modal="true"]')
+      && document.activeElement !== el.q && canReloadSession() && !audioBusy() && !savingMassKey
+      && !access.isChoosing() && !mass.isEditing() && !mass.isBusy() && !ocrRunning
+      && !isEditDirty() && !(state.view === 'add' && (hasContent(drafts.fresh) || captureTotal || getPhoto())),
+    onBeforeReload: () => {
+      persistDraft.flush();
+      return {view:state.view,addMode:state.addMode,massDate:mass.getDate(),category:state.cat,
+        query:state.q,position:state.view === 'library' ? captureLibraryPosition() : null};
     },
-    onBeforeReload: () => persistDraft.flush(),
   });
 }
 

@@ -198,7 +198,7 @@ export function initMass({getSongs,categoryName,openSong,closeSong,syncSongs,ope
   if(current&&(changed(current)||changed(alternateForCurrentSong())||changed(gloria)))reader(true);
   if(!editing&&root.children.length)render();
  }
- return {refreshSongs,syncMass,getReadingDate:()=>reading.length?readingDate:null,show:()=>{rollover();return editing?Promise.resolve():load();},resetReader,isEditing:()=>editing,setCanEdit:allowed=>{
+ return {refreshSongs,syncMass,getDate:()=>date,isBusy:()=>busy,getReadingDate:()=>reading.length?readingDate:null,show:(target)=>{rollover();return editing?Promise.resolve():load(target?massDateFromPicker(target)??date:date);},resetReader,isEditing:()=>editing,setCanEdit:allowed=>{
   if(!allowed){editing=false;pairedReading=false;}
   if(reading.length)reader(true);
   if(root.children.length)render();
