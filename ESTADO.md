@@ -1,6 +1,6 @@
 # Estado de Cancionero
 
-Última actualización 2026-12-07 · Codex
+Última actualización 2026-12-13 · Codex
 
 ## Objetivo
 
@@ -11,6 +11,10 @@ Consultar el repertorio y las lecturas de la misa desde la PWA, con una bibliote
 JavaScript, Vite, IndexedDB, Supabase y GitHub Pages.
 
 ## Hecho
+
+- Se habilitó Supabase Realtime para los cambios publicados en misa, canciones, categorías y respuesta del salmo. El lector actualiza contenido en pantalla sin confirmación, con consultas de respaldo y una comprobación al volver a primer plano.
+- Supabase entregó avisos de prueba al canal público de Cancionero. La verificación utilizó una fecha de prueba sin modificar repertorios ni respuestas publicados.
+- Pasaron las 31 pruebas y la compilación 2.7.47. Dos visores Chromium con datos de prueba recibieron un cambio en 0.8 segundos. También se verificaron la corrección de letra, el reemplazo automático de canción y la actualización del salmo en un diálogo abierto.
 
 - GitHub Pages sirve la versión 2.7.40. Se verificaron el HTML, el CSS del visor y el service worker en producción.
 - El visor añade 20 px entre el título y la letra de las canciones sin categoría. Las 31 pruebas, la compilación de la versión 2.7.40 y la comprobación de canciones con y sin categoría en Chromium con vista móvil pasaron.
@@ -29,6 +33,8 @@ JavaScript, Vite, IndexedDB, Supabase y GitHub Pages.
 - Sin cambios en curso.
 
 ## Siguiente paso
+
+- Confirmar en un iPhone con la PWA instalada la actualización al publicar desde otro dispositivo.
 
 - Probar la próxima foto real desde el modo Editor, sin necesidad de reinstalar.
 
