@@ -12,6 +12,9 @@ JavaScript, Vite, IndexedDB, Supabase y GitHub Pages.
 
 ## Hecho
 
+- La versión 2.7.48 comprueba las publicaciones al volver al primer plano y aplica una sola recarga cuando está libre la pantalla. Recupera la sección y la fecha de misa y conserva la sesión de Editor.
+- Se verificó en Chromium con tamaño de iPad que la recarga ocurre en la misma visita, que usa el HTML de la versión correcta aunque la red responda con una versión anterior, y que espera hasta cerrar el lector o salir de una edición. Pasaron las 31 pruebas y la compilación.
+
 - Se habilitó Supabase Realtime para los cambios publicados en misa, canciones, categorías y respuesta del salmo. El lector actualiza contenido en pantalla sin confirmación, con consultas de respaldo y una comprobación al volver a primer plano.
 - Supabase entregó avisos de prueba al canal público de Cancionero. La verificación utilizó una fecha de prueba sin modificar repertorios ni respuestas publicados.
 - Pasaron las 31 pruebas y la compilación 2.7.47. Dos visores Chromium con datos de prueba recibieron un cambio en 0.8 segundos. También se verificaron la corrección de letra, el reemplazo automático de canción y la actualización del salmo en un diálogo abierto.
@@ -33,6 +36,8 @@ JavaScript, Vite, IndexedDB, Supabase y GitHub Pages.
 - Sin cambios en curso.
 
 ## Siguiente paso
+
+- Cargar por primera vez 2.7.48 en la PWA instalada y verificar una próxima actualización al volver a primer plano en un iPad físico.
 
 - Confirmar en un iPhone con la PWA instalada la actualización al publicar desde otro dispositivo.
 
